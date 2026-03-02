@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c10">
+<meta name="description" content="AI-powered AWS Solutions Architect exam trainer. Practice EC2, Lambda, S3, RDS, VPC, IAM, CloudWatch with Gemini-generated exam-style questions.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AWS Quiz">
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+
+<!-- Apple touch icons -->
+<link rel="apple-touch-icon" href="icons/icon-152x152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192x192.png">
+
+<!-- Favicon -->
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-96x96.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/icon-72x72.png">
+
+<title>AWS Architect — AI Quiz Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111520;
+    --surface2: #171d2e;
+    --border: #1e2840;
+    --accent: #ff6b35;
+    --accent2: #00d4ff;
+    --accent3: #7fff6b;
+    --text: #e8ecf4;
+    --muted: #5a6480;
+    --correct: #1a3d2b;
+    --correct-border: #00c853;
+    --wrong: #3d1a1a;
+    --wrong-border: #ff1744;
+    --warning: #ff9800;
+    --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+    padding-bottom: calc(70px + var(--safe-bottom));
+    /* bottom nav takes 70px */
+  }
+
+  /* Grid overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ═══ Install Banner ═══ */
+  #install-banner {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 200;
+    background: linear-gradient(135deg, #111520, #171d2e);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px calc(12px + var(--safe-top));
+    padding-top: calc(12px + var(--safe-top));
+    align-items: center;
+    gap: 12px;
+    animation: slideDown 0.3s ease;
+  }
+
+  @keyframes slideDown {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(0); }
+  }
+
+  #install-banner.show { display: flex; }
+
+  .install-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .install-text { flex: 1; }
+  .install-text strong { display: block; font-size: 13px; font-weight: 700; }
+  .install-text span { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); }
+
+  .install-actions { display: flex; gap: 8px; }
+
+  /* ═══ Update Banner ═══ */
+  #update-banner {
+    display: none;
+    position: fixed;
+    bottom: 80px;
+    left: 16px;
+    right: 16px;
+    z-index: 200;
+    background: var(--surface2);
+    border: 1px solid var(--accent2);
+    border-radius: 8px;
+    padding: 14px 16px;
+    align-items: center;
+    gap: 12px;
+    animation: fadeUp 0.3s ease;
+  }
+  #update-banner.show { display: flex; }
+
+  /* ═══ Offline Badge ═══ */
+  #offline-badge {
+    display: none;
+    position: fixed;
+    top: calc(12px + var(--safe-top));
+    right: 12px;
+    z-index: 150;
+    background: var(--wrong);
+    border: 1px solid var(--wrong-border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #ff8a8a;
+    letter-spacing: 1px;
+    animation: fadeUp 0.3s ease;
+  }
+  #offline-badge.show { display: block; }
+
+  /* ═══ Main Layout ═══ */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ═══ Header ═══ */
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 16px;
+  }
+
+  .logo-block h1 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+
+  .logo-block h1 span { color: var(--accent); }
+
+  .logo-block p {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 5px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .badge {
+    background: linear-gradient(135deg, var(--accent), #ff9500);
+    color: white;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    margin-top: 4px;
+  }
+
+  /* ═══ Desktop Tabs (hidden on mobile) ═══ */
+  .desktop-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 10px 18px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+
+  /* ═══ Bottom Nav (mobile) ═══ */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: rgba(10,12,16,0.95);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 4px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--muted);
+    transition: color 0.2s;
+    gap: 4px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nav-item.active { color: var(--accent2); }
+  .nav-item:active { opacity: 0.7; }
+
+  .nav-item .nav-icon {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .nav-item .nav-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  /* ═══ Sections ═══ */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ═══ API Key ═══ */
+  .api-setup {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .api-setup label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .api-setup input {
+    flex: 1;
+    min-width: 140px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .api-setup input:focus { border-color: var(--accent2); }
+
+  /* ═══ Topic pills ═══ */
+  .topic-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .topic-pill {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 6px 12px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .topic-pill:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .topic-pill[data-topic="EC2,Lambda"] { --tc: #ff6b35; }
+  .topic-pill[data-topic="S3,EBS"] { --tc: #ffeb3b; }
+  .topic-pill[data-topic="RDS,DynamoDB"] { --tc: #7fff6b; }
+  .topic-pill[data-topic="VPC,Subnets"] { --tc: #ce93d8; }
+  .topic-pill[data-topic="IAM"] { --tc: #ff1744; }
+  .topic-pill[data-topic="CloudWatch"] { --tc: #00bcd4; }
+  .topic-pill[data-topic="ALL"] { --tc: #ff9800; }
+
+  .topic-pill.active {
+    background: rgba(255,255,255,0.05);
+    border-color: var(--tc, var(--accent2));
+    color: var(--tc, var(--accent2));
+  }
+
+  /* ═══ Controls ═══ */
+  .controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 7px 10px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  select:focus { border-color: var(--accent2); }
+
+  .btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 9px 18px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #ff5722; }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-outline:hover { border-color: var(--text); color: var(--text); }
+
+  .btn-cyan { background: var(--accent2); color: var(--bg); }
+  .btn-cyan:hover { opacity: 0.85; }
+  .btn-cyan:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-sm {
+    font-size: 10px;
+    padding: 6px 12px;
+  }
+
+  /* ═══ Loading ═══ */
+  .loading { text-align: center; padding: 50px 20px; }
+
+  .loading-spinner {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 14px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading p {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* ═══ Question Card ═══ */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .question-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .q-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .topic-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .topic-Compute  { background: rgba(255,107,53,0.15); color: #ff6b35; border: 1px solid rgba(255,107,53,0.3); }
+  .topic-Storage  { background: rgba(255,235,59,0.12); color: #ffeb3b; border: 1px solid rgba(255,235,59,0.3); }
+  .topic-Database { background: rgba(127,255,107,0.12); color: #7fff6b; border: 1px solid rgba(127,255,107,0.3); }
+  .topic-Networking { background: rgba(206,147,216,0.12); color: #ce93d8; border: 1px solid rgba(206,147,216,0.3); }
+  .topic-Identity { background: rgba(255,23,68,0.12); color: #ff4569; border: 1px solid rgba(255,23,68,0.3); }
+  .topic-Monitoring { background: rgba(0,188,212,0.12); color: #00bcd4; border: 1px solid rgba(0,188,212,0.3); }
+
+  .question-text {
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 18px;
+    font-weight: 400;
+  }
+
+  /* ═══ Options ═══ */
+  .options { display: flex; flex-direction: column; gap: 7px; }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface2);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .option:active:not(.locked) { transform: scale(0.99); }
+  .option:hover:not(.locked) { border-color: var(--accent2); background: rgba(0,212,255,0.05); }
+  .option.locked { cursor: default; }
+  .option.correct-ans { background: var(--correct); border-color: var(--correct-border); }
+  .option.wrong-ans { background: var(--wrong); border-color: var(--wrong-border); }
+
+  .opt-key {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    min-width: 18px;
+    color: var(--muted);
+    padding-top: 1px;
+  }
+
+  .option.correct-ans .opt-key { color: var(--correct-border); }
+  .option.wrong-ans .opt-key { color: var(--wrong-border); }
+
+  /* ═══ Explanation ═══ */
+  .explanation { margin-top: 14px; animation: fadeUp 0.3s ease; }
+
+  .explain-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 12px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+  }
+
+  .explain-btn:hover { color: var(--accent2); border-color: var(--accent2); }
+
+  .explanation-content {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 6px 6px 0;
+    padding: 14px;
+    display: none;
+  }
+
+  .explanation-content.visible { display: block; }
+
+  .explanation-content p { font-size: 13px; line-height: 1.6; color: var(--text); margin-bottom: 10px; }
+
+  .traps-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+
+  .trap-item {
+    display: flex;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    line-height: 1.5;
+  }
+
+  .trap-item strong {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--wrong-border);
+    min-width: 16px;
+  }
+
+  /* ═══ Score Bar ═══ */
+  .score-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .score-num {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .score-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .score-divider { width: 1px; height: 36px; background: var(--border); }
+
+  /* ═══ Progress dots ═══ */
+  .progress-track { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 20px; }
+
+  .progress-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.2s;
+  }
+
+  .progress-dot.done-correct { background: var(--correct-border); }
+  .progress-dot.done-wrong { background: var(--wrong-border); }
+  .progress-dot.current { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+
+  /* ═══ Timer ═══ */
+  .timer-display {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent2);
+    letter-spacing: 2px;
+  }
+
+  .timer-display.warning { color: var(--warning); animation: pulse 1s infinite; }
+  .timer-display.danger { color: var(--wrong-border); animation: pulse 0.5s infinite; }
+
+  @keyframes pulse { 50% { opacity: 0.5; } }
+
+  /* ═══ Exam Header ═══ */
+  .exam-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .exam-mode-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    background: rgba(255,107,53,0.15);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .question-counter {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ═══ Results ═══ */
+  .results-hero {
+    text-align: center;
+    padding: 36px 20px 24px;
+    animation: fadeUp 0.4s ease;
+  }
+
+  .results-hero .big-score {
+    font-size: 64px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .pass { color: var(--correct-border); }
+  .fail { color: var(--wrong-border); }
+
+  .results-hero p {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .topic-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 24px 0;
+  }
+
+  .topic-score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+  }
+
+  .topic-score-card .ts-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .topic-score-card .ts-num { font-size: 24px; font-weight: 800; }
+
+  .topic-score-card .ts-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 6px;
+  }
+
+  .ts-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+  /* ═══ Week cards ═══ */
+  .week-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .week-card:hover { border-color: var(--accent2); }
+
+  .week-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .week-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .week-title { font-size: 16px; font-weight: 600; margin-top: 3px; }
+
+  .week-body { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .week-body.open { display: block; animation: fadeUp 0.2s ease; }
+
+  .week-body ul { list-style: none; padding: 0; }
+
+  .week-body li {
+    font-size: 13px;
+    color: var(--muted);
+    padding: 3px 0 3px 14px;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .week-body li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .week-cta { margin-top: 14px; }
+
+  /* ═══ Service grid ═══ */
+  .service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .service-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    transition: all 0.2s;
+  }
+
+  .service-card:hover { transform: translateY(-2px); }
+
+  .service-concept {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .service-names { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+  .service-why { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  /* ═══ Nav actions ═══ */
+  .nav-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    gap: 10px;
+  }
+
+  .flag-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .flag-btn.flagged { color: var(--warning); border-color: var(--warning); }
+  .flag-btn:hover:not(.flagged) { color: var(--text); border-color: var(--text); }
+
+  /* ═══ Error ═══ */
+  .error-box {
+    background: var(--wrong);
+    border: 1px solid var(--wrong-border);
+    border-radius: 6px;
+    padding: 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #ff8a8a;
+    margin-bottom: 16px;
+  }
+
+  /* ═══ Divider ═══ */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  /* ═══ Toast ═══ */
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    right: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--accent2);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 8px 14px;
+    border-radius: 4px;
+    z-index: 999;
+    animation: fadeUp 0.3s ease;
+  }
+
+  /* ═══ Scrollbar ═══ */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ═══ Responsive tweaks ═══ */
+  @media (max-width: 480px) {
+    .controls { gap: 6px; }
+    .btn { padding: 8px 14px; }
+    .question-text { font-size: 14px; }
+    .option { font-size: 12px; padding: 10px 12px; }
+    .exam-header { gap: 6px; }
+    .timer-display { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Install Banner -->
+<div id="install-banner">
+  <div class="install-icon">⚡</div>
+  <div class="install-text">
+    <strong>Install AWS Quiz</strong>
+    <span>Add to home screen for offline access</span>
+  </div>
+  <div class="install-actions">
+    <button class="btn btn-primary btn-sm" onclick="installApp()">Install</button>
+    <button class="btn btn-outline btn-sm" onclick="dismissInstall()">✕</button>
+  </div>
+</div>
+
+<!-- Update Banner -->
+<div id="update-banner">
+  <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent2);flex:1">⟳ Update available</span>
+  <button class="btn btn-cyan btn-sm" onclick="applyUpdate()">Reload</button>
+  <button class="btn btn-outline btn-sm" onclick="document.getElementById('update-banner').classList.remove('show')">Later</button>
+</div>
+
+<!-- Offline Badge -->
+<div id="offline-badge">● OFFLINE</div>
+
+<div class="container">
+
+  <header>
+    <div class="logo-block">
+      <h1>AWS Architect<br><span>Quiz Engine</span></h1>
+      <p>AI-Powered · Exam-Style · Decision Training</p>
+    </div>
+    <div class="badge">Gemini AI</div>
+  </header>
+
+  <!-- API Key -->
+  <div class="api-setup">
+    <label>Gemini Key</label>
+    <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off">
+    <button class="btn btn-outline btn-sm" onclick="saveKey()">Save</button>
+  </div>
+
+  <!-- Desktop tabs -->
+  <div class="desktop-tabs">
+    <button class="tab active" onclick="switchTab('practice')">Practice</button>
+    <button class="tab" onclick="switchTab('exam')">Mock Exam</button>
+    <button class="tab" onclick="switchTab('progress')">Progression</button>
+    <button class="tab" onclick="switchTab('services')">Services</button>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       PRACTICE
+  ════════════════════════════════════════ -->
+  <div id="tab-practice" class="section active">
+
+    <div class="topic-grid">
+      <div class="topic-pill active" data-topic="ALL" onclick="toggleTopic(this)">⚡ All</div>
+      <div class="topic-pill" data-topic="EC2,Lambda" onclick="toggleTopic(this)">🖥 Compute</div>
+      <div class="topic-pill" data-topic="S3,EBS" onclick="toggleTopic(this)">💾 Storage</div>
+      <div class="topic-pill" data-topic="RDS,DynamoDB" onclick="toggleTopic(this)">🗄 Database</div>
+      <div class="topic-pill" data-topic="VPC,Subnets" onclick="toggleTopic(this)">🌐 Networking</div>
+      <div class="topic-pill" data-topic="IAM" onclick="toggleTopic(this)">🔑 Identity</div>
+      <div class="topic-pill" data-topic="CloudWatch" onclick="toggleTopic(this)">📊 Monitoring</div>
+    </div>
+
+    <div class="controls">
+      <select id="numQuestions">
+        <option value="3">3 Questions</option>
+        <option value="5" selected>5 Questions</option>
+        <option value="10">10 Questions</option>
+      </select>
+      <select id="difficulty">
+        <option value="Associate">Associate</option>
+        <option value="Professional">Professional</option>
+      </select>
+      <button class="btn btn-primary" onclick="generatePractice()" id="genBtn">Generate</button>
+      <button class="btn btn-outline" onclick="clearQuiz()">Clear</button>
+    </div>
+
+    <div id="error-practice" class="error-box" style="display:none"></div>
+    <div id="loading-practice" class="loading" style="display:none">
+      <div class="loading-spinner"></div>
+      <p>Generating questions...</p>
+    </div>
+
+    <div id="practice-score" class="score-bar" style="display:none">
+      <div>
+        <div class="score-num" id="score-display">0/0</div>
+        <div class="score-label">Score</div>
+      </div>
+      <div class="score-divider"></div>
+      <div id="progress-track" class="progress-track" style="margin:0;flex:1"></div>
+    </div>
+
+    <div id="quiz-container"></div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       MOCK EXAM
+  ════════════════════════════════════════ -->
+  <div id="tab-exam" class="section">
+
+    <div id="exam-setup">
+      <div class="service-card" style="margin-bottom:16px;border-color:var(--accent);">
+        <div class="service-concept">Mock Exam Mode</div>
+        <div class="service-names" style="font-size:14px;margin-bottom:6px;">Simulate the real AWS certification exam</div>
+        <p style="font-size:12px;color:var(--muted);line-height:1.6;">
+          All 6 topics mixed · No mid-exam feedback<br>
+          Results + breakdown after submission
+        </p>
+      </div>
+
+      <div class="controls">
+        <select id="examLength">
+          <option value="10">10 Questions</option>
+          <option value="20" selected>20 Questions</option>
+          <option value="40">40 Questions</option>
+        </select>
+        <select id="examDifficulty">
+          <option value="Associate">Associate</option>
+          <option value="Professional">Professional</option>
+        </select>
+        <button class="btn btn-cyan" onclick="startExam()" id="startExamBtn">Start Exam</button>
+      </div>
+
+      <div id="error-exam" class="error-box" style="display:none"></div>
+      <div id="loading-exam" class="loading" style="display:none">
+        <div class="loading-spinner"></div>
+        <p>Generating exam...</p>
+      </div>
+    </div>
+
+    <div id="exam-active" style="display:none">
+      <div class="exam-header">
+        <div class="exam-mode-badge">Exam</div>
+        <div class="question-counter" id="exam-counter">1 / 20</div>
+        <div class="timer-display" id="exam-timer">45:00</div>
+        <button class="btn btn-outline btn-sm" onclick="submitExam()">Submit</button>
+      </div>
+
+      <div class="progress-track" id="exam-progress-track"></div>
+      <div id="exam-question-container"></div>
+
+      <div class="nav-actions">
+        <button class="flag-btn" id="flagBtn" onclick="toggleFlag()">⚑ Flag</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" onclick="examNav(-1)">← Prev</button>
+          <button class="btn btn-primary" onclick="examNav(1)">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="exam-results" style="display:none"></div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       PROGRESSION
+  ════════════════════════════════════════ -->
+  <div id="tab-progress" class="section">
+
+    <div class="service-card" style="margin-bottom:20px;">
+      <div class="service-concept">6-Week Battle Plan</div>
+      <div class="service-names" style="font-size:14px;">From zero to exam-ready</div>
+      <p style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6;">
+        30–60 min/day. Obsess over each service cluster until it feels <em>boring</em>. That boredom is mastery arriving.
+      </p>
+    </div>
+
+    <div id="weeks-container"></div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SERVICES
+  ════════════════════════════════════════ -->
+  <div id="tab-services" class="section">
+    <div class="service-grid" id="service-grid"></div>
+    <div class="divider"></div>
+    <p style="font-size:12px;color:var(--muted);">Tap any service card to generate a targeted quiz.</p>
+  </div>
+
+</div>
+
+<!-- Bottom Nav (mobile-first) -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-practice" onclick="switchTab('practice')">
+    <span class="nav-icon">⚡</span>
+    <span class="nav-label">Practice</span>
+  </button>
+  <button class="nav-item" id="nav-exam" onclick="switchTab('exam')">
+    <span class="nav-icon">📋</span>
+    <span class="nav-label">Exam</span>
+  </button>
+  <button class="nav-item" id="nav-progress" onclick="switchTab('progress')">
+    <span class="nav-icon">📅</span>
+    <span class="nav-label">Plan</span>
+  </button>
+  <button class="nav-item" id="nav-services" onclick="switchTab('services')">
+    <span class="nav-icon">☁️</span>
+    <span class="nav-label">Services</span>
+  </button>
+</nav>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  PWA Registration & Lifecycle
+// ═══════════════════════════════════════════════════════
+
+let swRegistration = null;
+let deferredInstallPrompt = null;
+let newWorkerWaiting = null;
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      swRegistration = await navigator.serviceWorker.register('./sw.js');
+      console.log('[App] SW registered:', swRegistration.scope);
+
+      // Detect new service worker waiting (update available)
+      swRegistration.addEventListener('updatefound', () => {
+        const newWorker = swRegistration.installing;
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            newWorkerWaiting = newWorker;
+            document.getElementById('update-banner').classList.add('show');
+          }
+        });
+      });
+
+    } catch (err) {
+      console.warn('[App] SW registration failed:', err);
+    }
+  });
+
+  // Reload when new SW takes control
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    window.location.reload();
+  });
+}
+
+// Install prompt
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  // Show banner after 3 seconds if not already installed
+  setTimeout(() => {
+    if (!window.matchMedia('(display-mode: standalone)').matches) {
+      document.getElementById('install-banner').classList.add('show');
+    }
+  }, 3000);
+});
+
+async function installApp() {
+  if (!deferredInstallPrompt) return;
+  document.getElementById('install-banner').classList.remove('show');
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  console.log('[App] Install outcome:', outcome);
+  deferredInstallPrompt = null;
+}
+
+function dismissInstall() {
+  document.getElementById('install-banner').classList.remove('show');
+  sessionStorage.setItem('install-dismissed', '1');
+}
+
+function applyUpdate() {
+  document.getElementById('update-banner').classList.remove('show');
+  if (newWorkerWaiting) {
+    newWorkerWaiting.postMessage({ type: 'SKIP_WAITING' });
+  }
+}
+
+// Online/offline detection
+window.addEventListener('online', () => {
+  document.getElementById('offline-badge').classList.remove('show');
+  showToast('Back online ✓');
+});
+
+window.addEventListener('offline', () => {
+  document.getElementById('offline-badge').classList.add('show');
+  showToast('Offline — API calls will fail');
+});
+
+if (!navigator.onLine) {
+  document.getElementById('offline-badge').classList.add('show');
+}
+
+// Handle start_url shortcuts
+const urlParams = new URLSearchParams(window.location.search);
+const startTab = urlParams.get('tab');
+if (startTab && ['practice','exam','progress','services'].includes(startTab)) {
+  setTimeout(() => switchTab(startTab), 100);
+}
+
+// ═══════════════════════════════════════════════════════
+//  App State
+// ═══════════════════════════════════════════════════════
+
+const state = {
+  apiKey: localStorage.getItem('gemini_key') || '',
+  selectedTopics: 'ALL',
+  questions: [],
+  answers: {},
+  score: 0,
+  examQuestions: [],
+  examAnswers: {},
+  examFlags: new Set(),
+  examIndex: 0,
+  examTimer: null,
+  examTimeLeft: 0,
+  examSubmitted: false,
+};
+
+document.getElementById('apiKey').value = state.apiKey;
+
+function saveKey() {
+  state.apiKey = document.getElementById('apiKey').value.trim();
+  localStorage.setItem('gemini_key', state.apiKey);
+  showToast('API key saved ✓');
+}
+
+// ═══════════════════════════════════════════════════════
+//  Toast
+// ═══════════════════════════════════════════════════════
+
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+
+// ═══════════════════════════════════════════════════════
+//  Tab Switching
+// ═══════════════════════════════════════════════════════
+
+function switchTab(name) {
+  const names = ['practice','exam','progress','services'];
+
+  // Desktop tabs
+  document.querySelectorAll('.desktop-tabs .tab').forEach((t, i) => {
+    t.classList.toggle('active', names[i] === name);
+  });
+
+  // Bottom nav
+  names.forEach(n => {
+    const el = document.getElementById('nav-' + n);
+    if (el) el.classList.toggle('active', n === name);
+  });
+
+  // Sections
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('tab-' + name);
+  if (target) target.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════
+//  Topic Pills
+// ═══════════════════════════════════════════════════════
+
+function toggleTopic(el) {
+  document.querySelectorAll('.topic-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  state.selectedTopics = el.dataset.topic;
+}
+
+// ═══════════════════════════════════════════════════════
+//  Prompt Builder
+// ═══════════════════════════════════════════════════════
+
+function buildPrompt(topics, count, difficulty, mode = 'practice') {
+  const focusServices = topics === 'ALL'
+    ? 'EC2, Lambda, S3, EBS, RDS, DynamoDB, VPC, Subnets, IAM, CloudWatch'
+    : topics;
+
+  return `You are an AWS Certified Solutions Architect exam trainer.
+
+Generate exactly ${count} EXAM-STYLE multiple choice questions.
+
+FOCUS SERVICES: ${focusServices}
+
+RULES:
+- Only cover the specified services above
+- Every question must be SCENARIO-BASED (2-4 sentence situation)
+- Test trade-offs, limits, security, scalability, cost, and failure handling
+- Do NOT define services or ask definition questions
+- Difficulty: Solutions Architect – ${difficulty}
+- One correct answer only (A, B, C, or D)
+- All 3 wrong answers must sound plausible but have specific flaws
+- Topic must be one of: Compute, Storage, Database, Networking, Identity, Monitoring
+
+OUTPUT: Return STRICT JSON ONLY. No markdown, no preamble, no extra text.
+
+{
+  "questions": [
+    {
+      "topic": "Compute",
+      "question": "scenario here",
+      "options": {
+        "A": "option text",
+        "B": "option text",
+        "C": "option text",
+        "D": "option text"
+      },
+      "answer": "A",
+      "explanation": {
+        "correct": "One concise sentence why this is best.",
+        "traps": {
+          "A": "Why this is wrong",
+          "B": "Why this is wrong",
+          "C": "Why this is wrong",
+          "D": "Why this is wrong"
+        }
+      }
+    }
+  ]
+}`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  Gemini API Call
+// ═══════════════════════════════════════════════════════
+
+async function callGemini(prompt) {
+  if (!navigator.onLine) throw new Error('You are offline. Connect to the internet to generate questions.');
+
+  const key = document.getElementById('apiKey').value.trim() || state.apiKey;
+  if (!key) throw new Error('Please enter your Gemini API key first.');
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 4000 }
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `API error ${res.status}`);
+  }
+
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const clean = text.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+
+  try {
+    return JSON.parse(clean);
+  } catch {
+    const match = clean.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+    throw new Error('Could not parse AI response. Try again.');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  Practice Quiz
+// ═══════════════════════════════════════════════════════
+
+async function generatePractice() {
+  const btn = document.getElementById('genBtn');
+  const loading = document.getElementById('loading-practice');
+  const errBox = document.getElementById('error-practice');
+  const count = parseInt(document.getElementById('numQuestions').value);
+  const difficulty = document.getElementById('difficulty').value;
+
+  errBox.style.display = 'none';
+  btn.disabled = true;
+  loading.style.display = 'block';
+  document.getElementById('quiz-container').innerHTML = '';
+  document.getElementById('practice-score').style.display = 'none';
+
+  try {
+    const data = await callGemini(buildPrompt(state.selectedTopics, count, difficulty, 'practice'));
+
+    state.questions = data.questions || [];
+    state.answers = {};
+    state.score = 0;
+
+    if (!state.questions.length) throw new Error('No questions generated. Try again.');
+
+    renderPracticeQuiz();
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    loading.style.display = 'none';
+  }
+}
+
+function renderPracticeQuiz() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+
+  document.getElementById('practice-score').style.display = 'flex';
+  updateScore();
+
+  const track = document.getElementById('progress-track');
+  track.innerHTML = state.questions.map((_, i) =>
+    `<div class="progress-dot" id="pd-${i}"></div>`
+  ).join('');
+
+  state.questions.forEach((q, i) => container.appendChild(buildQuestionCard(q, i, 'practice')));
+}
+
+function buildQuestionCard(q, index, mode) {
+  const card = document.createElement('div');
+  card.className = 'question-card';
+  card.id = `qcard-${mode}-${index}`;
+
+  const topicClass = 'topic-' + (q.topic || 'Compute');
+
+  card.innerHTML = `
+    <div class="question-meta">
+      <span class="q-num">Q${index + 1}</span>
+      <span class="topic-tag ${topicClass}">${q.topic || 'AWS'}</span>
+    </div>
+    <div class="question-text">${q.question}</div>
+    <div class="options" id="opts-${mode}-${index}">
+      ${['A','B','C','D'].map(k => `
+        <div class="option" id="opt-${mode}-${index}-${k}" onclick="selectAnswer('${mode}', ${index}, '${k}')">
+          <span class="opt-key">${k}</span>
+          <span>${q.options[k] || ''}</span>
+        </div>
+      `).join('')}
+    </div>
+    ${mode === 'practice' ? `
+    <div class="explanation" id="explain-${index}" style="display:none">
+      <button class="explain-btn" onclick="toggleExplanation(${index})">▶ Why is this correct?</button>
+      <div class="explanation-content" id="explain-content-${index}">
+        <p>${q.explanation?.correct || ''}</p>
+        ${q.explanation?.traps ? `
+          <div class="traps-title">Why others fail</div>
+          ${Object.entries(q.explanation.traps)
+            .filter(([k]) => k !== q.answer)
+            .map(([k, v]) => `<div class="trap-item"><strong>${k}</strong><span>${v}</span></div>`)
+            .join('')}
+        ` : ''}
+      </div>
+    </div>
+    ` : ''}
+  `;
+
+  return card;
+}
+
+function selectAnswer(mode, index, key) {
+  if (mode === 'practice') {
+    const q = state.questions[index];
+    if (state.answers[index] !== undefined) return;
+
+    state.answers[index] = key;
+    const isCorrect = key === q.answer;
+    if (isCorrect) state.score++;
+    updateScore();
+
+    ['A','B','C','D'].forEach(k => {
+      const opt = document.getElementById(`opt-practice-${index}-${k}`);
+      opt.classList.add('locked');
+      if (k === q.answer) opt.classList.add('correct-ans');
+      else if (k === key && !isCorrect) opt.classList.add('wrong-ans');
+    });
+
+    const dot = document.getElementById(`pd-${index}`);
+    if (dot) dot.classList.add(isCorrect ? 'done-correct' : 'done-wrong');
+
+    document.getElementById(`explain-${index}`).style.display = 'block';
+
+    // Haptic feedback on mobile
+    if (navigator.vibrate) navigator.vibrate(isCorrect ? [30] : [30, 40, 30]);
+
+  } else {
+    // Exam mode
+    state.examAnswers[index] = key;
+
+    ['A','B','C','D'].forEach(k => {
+      const opt = document.getElementById(`opt-exam-${index}-${k}`);
+      if (opt) {
+        opt.style.border = '1px solid var(--border)';
+        opt.style.background = 'var(--surface2)';
+      }
+    });
+
+    const selected = document.getElementById(`opt-exam-${index}-${key}`);
+    if (selected) {
+      selected.style.border = '1px solid var(--accent2)';
+      selected.style.background = 'rgba(0,212,255,0.08)';
+    }
+
+    const dot = document.getElementById(`epd-${index}`);
+    if (dot) { dot.style.background = 'var(--accent2)'; dot.style.boxShadow = '0 0 6px var(--accent2)'; }
+
+    updateExamCounter();
+    if (navigator.vibrate) navigator.vibrate(20);
+  }
+}
+
+function toggleExplanation(index) {
+  const content = document.getElementById(`explain-content-${index}`);
+  const btn = content.previousElementSibling;
+  const open = content.classList.toggle('visible');
+  btn.textContent = open ? '▼ Why is this correct?' : '▶ Why is this correct?';
+}
+
+function updateScore() {
+  const total = state.questions.length;
+  const answered = Object.keys(state.answers).length;
+  document.getElementById('score-display').textContent = `${state.score}/${answered} (${total})`;
+}
+
+function clearQuiz() {
+  document.getElementById('quiz-container').innerHTML = '';
+  document.getElementById('practice-score').style.display = 'none';
+  document.getElementById('error-practice').style.display = 'none';
+  state.questions = [];
+  state.answers = {};
+  state.score = 0;
+}
+
+// ═══════════════════════════════════════════════════════
+//  Mock Exam
+// ═══════════════════════════════════════════════════════
+
+async function startExam() {
+  const btn = document.getElementById('startExamBtn');
+  const loading = document.getElementById('loading-exam');
+  const errBox = document.getElementById('error-exam');
+  const count = parseInt(document.getElementById('examLength').value);
+  const difficulty = document.getElementById('examDifficulty').value;
+
+  errBox.style.display = 'none';
+  btn.disabled = true;
+  loading.style.display = 'block';
+
+  try {
+    const data = await callGemini(buildPrompt('ALL', count, difficulty, 'exam'));
+
+    state.examQuestions = data.questions || [];
+    state.examAnswers = {};
+    state.examFlags = new Set();
+    state.examIndex = 0;
+    state.examSubmitted = false;
+
+    if (!state.examQuestions.length) throw new Error('No questions generated.');
+
+    document.getElementById('exam-setup').style.display = 'none';
+    document.getElementById('exam-active').style.display = 'block';
+
+    const track = document.getElementById('exam-progress-track');
+    track.innerHTML = state.examQuestions.map((_, i) =>
+      `<div class="progress-dot" id="epd-${i}" onclick="jumpToQuestion(${i})" style="cursor:pointer"></div>`
+    ).join('');
+
+    const mins = count === 10 ? 20 : count === 20 ? 45 : 90;
+    state.examTimeLeft = mins * 60;
+    document.getElementById('exam-timer').textContent = `${String(mins).padStart(2,'0')}:00`;
+    startTimer();
+    renderExamQuestion();
+
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.style.display = 'block';
+    btn.disabled = false;
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+function startTimer() {
+  state.examTimer = setInterval(() => {
+    state.examTimeLeft--;
+    const mins = Math.floor(state.examTimeLeft / 60);
+    const secs = state.examTimeLeft % 60;
+    const display = document.getElementById('exam-timer');
+    if (display) {
+      display.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+      display.className = 'timer-display';
+      if (state.examTimeLeft <= 60) display.classList.add('danger');
+      else if (state.examTimeLeft <= 300) display.classList.add('warning');
+    }
+    if (state.examTimeLeft <= 0) { clearInterval(state.examTimer); submitExam(); }
+  }, 1000);
+}
+
+function renderExamQuestion() {
+  const i = state.examIndex;
+  const q = state.examQuestions[i];
+  const container = document.getElementById('exam-question-container');
+  container.innerHTML = '';
+  container.appendChild(buildQuestionCard(q, i, 'exam'));
+
+  if (state.examAnswers[i] !== undefined) {
+    const k = state.examAnswers[i];
+    const opt = document.getElementById(`opt-exam-${i}-${k}`);
+    if (opt) {
+      opt.style.border = '1px solid var(--accent2)';
+      opt.style.background = 'rgba(0,212,255,0.08)';
+    }
+  }
+
+  updateExamCounter();
+  updateFlagBtn();
+
+  document.querySelectorAll('[id^="epd-"]').forEach((d, idx) => {
+    if (idx === i && !state.examAnswers[idx]) d.classList.add('current');
+    else d.classList.remove('current');
+  });
+
+  // Scroll to top of question
+  container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateExamCounter() {
+  const answered = Object.keys(state.examAnswers).length;
+  document.getElementById('exam-counter').textContent =
+    `${state.examIndex + 1}/${state.examQuestions.length} · ${answered} done`;
+}
+
+function examNav(dir) {
+  const newIdx = state.examIndex + dir;
+  if (newIdx < 0 || newIdx >= state.examQuestions.length) return;
+  state.examIndex = newIdx;
+  renderExamQuestion();
+}
+
+function jumpToQuestion(i) {
+  state.examIndex = i;
+  renderExamQuestion();
+}
+
+function toggleFlag() {
+  const i = state.examIndex;
+  if (state.examFlags.has(i)) state.examFlags.delete(i);
+  else state.examFlags.add(i);
+  updateFlagBtn();
+  const dot = document.getElementById(`epd-${i}`);
+  if (dot) dot.style.background = state.examFlags.has(i) ? 'var(--warning)' : '';
+}
+
+function updateFlagBtn() {
+  const btn = document.getElementById('flagBtn');
+  if (btn) {
+    btn.classList.toggle('flagged', state.examFlags.has(state.examIndex));
+    btn.textContent = state.examFlags.has(state.examIndex) ? '⚑ Flagged' : '⚑ Flag';
+  }
+}
+
+function submitExam() {
+  clearInterval(state.examTimer);
+  state.examSubmitted = true;
+
+  const qs = state.examQuestions;
+  let correct = 0;
+  const topicStats = {};
+  const colors = {
+    Compute: '#ff6b35', Storage: '#ffeb3b', Database: '#7fff6b',
+    Networking: '#ce93d8', Identity: '#ff4569', Monitoring: '#00bcd4'
+  };
+
+  qs.forEach((q, i) => {
+    const topic = q.topic || 'Other';
+    if (!topicStats[topic]) topicStats[topic] = { correct: 0, total: 0 };
+    topicStats[topic].total++;
+    if (state.examAnswers[i] === q.answer) { correct++; topicStats[topic].correct++; }
+  });
+
+  const pct = Math.round((correct / qs.length) * 100);
+  const pass = pct >= 72;
+
+  document.getElementById('exam-active').style.display = 'none';
+  const resultsEl = document.getElementById('exam-results');
+  resultsEl.style.display = 'block';
+
+  resultsEl.innerHTML = `
+    <div class="results-hero">
+      <div class="big-score ${pass ? 'pass' : 'fail'}">${pct}%</div>
+      <p>${pass ? '✓ PASS' : '✗ FAIL'} · ${correct}/${qs.length} correct</p>
+      <p style="margin-top:4px;color:var(--muted)">Passing score: 72%</p>
+    </div>
+
+    <div class="topic-breakdown">
+      ${Object.entries(topicStats).map(([topic, s]) => {
+        const p = Math.round((s.correct / s.total) * 100);
+        const color = colors[topic] || 'var(--accent2)';
+        return `
+          <div class="topic-score-card">
+            <div class="ts-label">${topic}</div>
+            <div class="ts-num" style="color:${color}">${p}%</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">${s.correct}/${s.total}</div>
+            <div class="ts-bar"><div class="ts-fill" style="width:${p}%;background:${color}"></div></div>
+          </div>`;
+      }).join('')}
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+      <button class="btn btn-primary" onclick="showExamReview()">Review Answers</button>
+      <button class="btn btn-outline" onclick="resetExam()">New Exam</button>
+    </div>
+
+    <div id="exam-review"></div>
+  `;
+
+  // Save result to localStorage
+  const results = JSON.parse(localStorage.getItem('exam-history') || '[]');
+  results.unshift({ date: new Date().toISOString(), score: pct, correct, total: qs.length, pass, topicStats });
+  if (results.length > 10) results.pop();
+  localStorage.setItem('exam-history', JSON.stringify(results));
+}
+
+function showExamReview() {
+  const container = document.getElementById('exam-review');
+  container.innerHTML = `<div class="divider"></div><h3 style="font-size:12px;font-weight:600;margin-bottom:16px;font-family:'IBM Plex Mono',monospace;letter-spacing:1px;text-transform:uppercase;color:var(--muted);">Answer Review</h3>`;
+
+  state.examQuestions.forEach((q, i) => {
+    const userAnswer = state.examAnswers[i];
+    const correct = q.answer;
+    const isCorrect = userAnswer === correct;
+
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.style.borderColor = isCorrect ? 'rgba(0,200,83,0.3)' : 'rgba(255,23,68,0.3)';
+
+    card.innerHTML = `
+      <div class="question-meta">
+        <span class="q-num">Q${i+1} ${isCorrect ? '✓' : '✗'}</span>
+        <span class="topic-tag topic-${q.topic || 'Compute'}">${q.topic || 'AWS'}</span>
+      </div>
+      <div class="question-text">${q.question}</div>
+      <div class="options">
+        ${['A','B','C','D'].map(k => {
+          let cls = 'option locked';
+          if (k === correct) cls += ' correct-ans';
+          else if (k === userAnswer && !isCorrect) cls += ' wrong-ans';
+          return `<div class="${cls}"><span class="opt-key">${k}</span><span>${q.options[k] || ''}</span></div>`;
+        }).join('')}
+      </div>
+      ${q.explanation ? `
+      <div class="explanation" style="display:block;margin-top:14px;">
+        <div class="explanation-content visible">
+          <p>${q.explanation.correct || ''}</p>
+          ${q.explanation.traps ? `
+            <div class="traps-title">Why others fail</div>
+            ${Object.entries(q.explanation.traps)
+              .filter(([k]) => k !== correct)
+              .map(([k, v]) => `<div class="trap-item"><strong>${k}</strong><span>${v}</span></div>`)
+              .join('')}
+          ` : ''}
+        </div>
+      </div>
+      ` : ''}
+    `;
+    container.appendChild(card);
+  });
+}
+
+function resetExam() {
+  document.getElementById('exam-results').style.display = 'none';
+  document.getElementById('exam-setup').style.display = 'block';
+  document.getElementById('startExamBtn').disabled = false;
+  state.examQuestions = [];
+  state.examAnswers = {};
+}
+
+// ═══════════════════════════════════════════════════════
+//  Week Progression
+// ═══════════════════════════════════════════════════════
+
+const weeks = [
+  {
+    num: 1, title: 'Compute Foundations', badge: 'EC2 · Lambda', services: 'EC2,Lambda',
+    focus: 'When to choose EC2 vs Lambda',
+    items: ['Traffic patterns: steady vs burst vs serverless','Cold start impact on user experience','Cost: reserved vs on-demand vs spot','Operational responsibility: who patches what?','Long-running jobs vs short event-driven tasks'],
+    goal: 'You answer instinctively: "Is this bursty, stateless, or long-running?"',
+    routine: '10–15 questions/day · Practice mode · Read every explanation'
+  },
+  {
+    num: 2, title: 'Storage & Database', badge: 'S3 · EBS · RDS · DynamoDB', services: 'S3,EBS,RDS,DynamoDB',
+    focus: 'Object vs block, relational vs NoSQL',
+    items: ['S3 vs EBS: object storage vs block volumes','EBS can only attach to one EC2 at a time','RDS for complex queries, DynamoDB for scale & speed','Multi-AZ vs Read Replicas (different problems)','DynamoDB partition keys and hot partitions'],
+    goal: 'You ask "what breaks if I choose wrong?" not "what is this?"',
+    routine: 'Mixed quizzes · Flag confusing questions · Re-attempt after 2 days'
+  },
+  {
+    num: 3, title: 'Networking & Identity', badge: 'VPC · Subnets · IAM', services: 'VPC,Subnets,IAM',
+    focus: 'Traffic flow, security boundaries, least privilege',
+    items: ['Public vs private subnet: what changes?','Internet Gateway vs NAT Gateway behavior','Security Groups vs NACLs (stateful vs stateless)','IAM Roles vs Users vs Policies','Service-to-service access without hardcoded keys'],
+    goal: 'You trace traffic in your head and spot over-permission instantly.',
+    routine: 'Fewer questions, deeper review · Say answers aloud before clicking'
+  },
+  {
+    num: 4, title: 'Monitoring & Integration', badge: 'CloudWatch', services: 'CloudWatch',
+    focus: 'Metrics vs logs, alarms, failure detection',
+    items: ['CloudWatch Metrics vs Logs vs Events vs Alarms','Detect failures before users notice','Setting meaningful alarm thresholds','Correlating metrics with scaling events','CloudWatch in multi-account architectures'],
+    goal: '"How would I know this is failing before users complain?"',
+    routine: 'Scenario-heavy questions · Mix all topics in last week of this phase'
+  },
+  {
+    num: 5, title: 'Full Mock Exams', badge: 'All Services', services: 'ALL',
+    focus: 'Find weaknesses, repair them',
+    items: ['2–3 full mock exam runs','Analyze per-topic score breakdown','Drill only the weakest topic','If score is flat: fix thinking, not volume','Review why each wrong answer was tempting'],
+    goal: 'Pass rate above 72% consistently before moving on.',
+    routine: 'Exam mode only · No practice mode this week'
+  },
+  {
+    num: 6, title: 'Final Polish', badge: 'Mastery Mode', services: 'ALL',
+    focus: 'Speed, confidence, pattern recognition',
+    items: ['Hardcore exam mode (no flagging, strict timing)','No new knowledge — only pattern recognition','Questions should feel repetitive by now','That boredom is mastery arriving','Sit the real exam within 7 days of this week'],
+    goal: "When questions feel obvious, you're ready.",
+    routine: 'Exam mode · Aim for 80%+ before booking the real exam'
+  },
+];
+
+function renderWeeks() {
+  const container = document.getElementById('weeks-container');
+  container.innerHTML = weeks.map(w => `
+    <div class="week-card" id="week-${w.num}" onclick="toggleWeek(${w.num})">
+      <div class="week-header">
+        <div>
+          <div class="week-num">Week ${w.num} · ${w.badge}</div>
+          <div class="week-title">${w.title}</div>
+        </div>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted)">▶</span>
+      </div>
+      <div class="week-body" id="week-body-${w.num}">
+        <p style="font-size:12px;color:var(--accent2);margin-bottom:10px;font-weight:600;">Focus: ${w.focus}</p>
+        <ul>${w.items.map(i => `<li>${i}</li>`).join('')}</ul>
+        <div style="margin-top:14px;padding:10px;background:var(--bg);border-radius:4px;border:1px solid var(--border);">
+          <p style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:1px;">Goal</p>
+          <p style="font-size:12px;color:var(--text);font-style:italic;">${w.goal}</p>
+        </div>
+        <div style="margin-top:8px;padding:7px 12px;border-left:3px solid var(--accent);font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;">${w.routine}</div>
+        <div class="week-cta">
+          <button class="btn btn-primary" style="font-size:10px;" onclick="launchWeekQuiz(event, '${w.services}')">Start Week ${w.num} Quiz →</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleWeek(num) {
+  const body = document.getElementById(`week-body-${num}`);
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.week-body').forEach(b => b.classList.remove('open'));
+  if (!isOpen) body.classList.add('open');
+}
+
+function launchWeekQuiz(e, services) {
+  e.stopPropagation();
+  state.selectedTopics = services;
+  document.querySelectorAll('.topic-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.topic === services);
+  });
+  switchTab('practice');
+  generatePractice();
+}
+
+// ═══════════════════════════════════════════════════════
+//  Services Reference
+// ═══════════════════════════════════════════════════════
+
+const services = [
+  { concept: 'Compute', names: 'EC2 · Lambda', why: 'Where code breathes. EC2 for persistent, Lambda for burst.', color: '#ff6b35' },
+  { concept: 'Storage', names: 'S3 · EBS', why: 'Where data rests. S3 for objects, EBS for block volumes.', color: '#ffeb3b' },
+  { concept: 'Database', names: 'RDS · DynamoDB', why: 'Where truth lives. RDS for SQL, DynamoDB for scale.', color: '#7fff6b' },
+  { concept: 'Networking', names: 'VPC · Subnets', why: 'Where traffic flows. Subnets define public/private.', color: '#ce93d8' },
+  { concept: 'Identity', names: 'IAM', why: 'Who is allowed to do what. Roles > Users always.', color: '#ff4569' },
+  { concept: 'Monitoring', names: 'CloudWatch', why: 'What is actually happening. Metrics, logs, alarms.', color: '#00bcd4' },
+];
+
+function renderServices() {
+  const grid = document.getElementById('service-grid');
+  grid.innerHTML = services.map(s => `
+    <div class="service-card" style="border-top:2px solid ${s.color};cursor:pointer;" onclick="quickServiceQuiz('${s.concept}')">
+      <div class="service-concept">${s.concept}</div>
+      <div class="service-names" style="color:${s.color}">${s.names}</div>
+      <div class="service-why">${s.why}</div>
+      <div style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.5px;">TAP TO QUIZ →</div>
+    </div>
+  `).join('');
+}
+
+function quickServiceQuiz(concept) {
+  const mapping = { Compute:'EC2,Lambda', Storage:'S3,EBS', Database:'RDS,DynamoDB', Networking:'VPC,Subnets', Identity:'IAM', Monitoring:'CloudWatch' };
+  state.selectedTopics = mapping[concept] || 'ALL';
+  document.querySelectorAll('.topic-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.topic === state.selectedTopics);
+  });
+  switchTab('practice');
+  generatePractice();
+}
+
+// ═══════════════════════════════════════════════════════
+//  Init
+// ═══════════════════════════════════════════════════════
+
+renderWeeks();
+renderServices();
+</script>
+</body>
+</html>
